@@ -79,8 +79,15 @@ Seeder membuat:
 - Permission `equipment.view`, `equipment.create`, `equipment.update`, `equipment.delete`
 - Kategori: Elektronik, Furniture, Peralatan Kantor, Perlengkapan
 - Dua akun demo (lihat di bawah)
+- 10 contoh peralatan (`EQ-001` s.d. `EQ-010`)
 
-Seeder bersifat idempotent: `php artisan db:seed` aman dijalankan berulang tanpa menggandakan data. Data peralatan tidak di-seed; katalog awalnya kosong dan diisi oleh Admin.
+Seeder bersifat idempotent: `php artisan db:seed` aman dijalankan berulang tanpa menggandakan data. Contoh peralatan yang sudah ada tidak ditimpa, sehingga perubahan yang dibuat lewat aplikasi tetap bertahan.
+
+Untuk mengulang dari awal dengan data bersih:
+
+```bash
+php artisan migrate:fresh --seed
+```
 
 | Permission | Admin | Viewer |
 |---|---|---|
