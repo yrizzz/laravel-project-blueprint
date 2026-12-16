@@ -1,29 +1,191 @@
-# Welcome to your Lovable project
+# Office Equipment Catalog
 
-This project was built with [Lovable](https://lovable.dev).
+Aplikasi web untuk mengelola katalog peralatan kantor. Pengguna **Admin** dapat menambah, mengubah, dan menghapus peralatan, sedangkan **Viewer** hanya dapat melihat daftar. Hak akses diatur dengan RBAC (Spatie Laravel Permission) dan selalu diperiksa di backend.
 
-## Build with Lovable
+Dibuat untuk Laravel Programmer Technical Assessment — CV Digital Digdaya Multi Solusi (DDMS). Kebutuhan lengkap ada di [`PRD.md`](PRD.md).
 
-Open your project in the [Lovable editor](https://lovable.dev) and keep building.
+## Technology Stack
 
-- **Ship faster**: describe what you want to build and Lovable handles the code.
-- **Stay in sync**: connect the project to GitHub and every change made in Lovable is committed straight to your repository.
-- **Full ownership**: this code is yours. Push to your repository and your changes sync back into Lovable, ready for your next prompt.
+| Komponen | Teknologi | Versi yang dipakai |
+|---|---|---|
+| Backend | Laravel | 13.x |
+| Reactive framework | Livewire | 4.x |
+| Frontend | Blade + Alpine.js (bundel Livewire) | — |
+| CSS | Tailwind CSS (`@tailwindcss/vite`) | 4.x |
+| Build tool | Vite | 8.x |
+| Database | MySQL 8+ / MariaDB 10.6+ | diuji di MariaDB 11.4 |
+| Authentication | Laravel session | — |
+| Authorization | spatie/laravel-permission | 8.x |
+| Testing | PHPUnit | 12.x |
 
-## Development
+Versi persis setiap paket terkunci di `composer.lock`.
 
-Prefer working locally? You need Node.js and npm — [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating).
+## Requirements
 
-```sh
-git clone <this-repository-url>
-cd <repository-name>
-npm i
-npm run dev
+- PHP 8.3 atau lebih baru, dengan ekstensi `pdo_mysql`, `mbstring`, `openssl`, `tokenizer`, `xml`, `ctype`, `fileinfo`
+- Ekstensi `pdo_sqlite` (hanya untuk menjalankan automated test)
+- Composer 2
+- Node.js 20.19+ dan npm
+- MySQL atau MariaDB
+
+## Installation
+
+```bash
+git clone <url-repository> office-equipment-catalog
+cd office-equipment-catalog
+
+composer install
+cp .env.example .env
+php artisan key:generate
+
+npm install
+npm run build
 ```
 
-## Built with
+## Environment Configuration
 
-- TanStack Start
-- TypeScript
-- React
-- Tailwind CSS
+Sesuaikan koneksi database di file `.env`:
+
+```dotenv
+APP_URL=http://localhost:8000
+
+DB_CONNECTION=mysql
+DB_HOST=127.0.0.1
+DB_PORT=3306
+DB_DATABASE=office_equipment_catalog
+DB_USERNAME=root
+DB_PASSWORD=
+```
+
+Session, cache, dan izin (permission cache) disimpan di database, sehingga tidak diperlukan layanan tambahan. File `.env` tidak boleh di-commit.
+
+## Database Setup
+
+Buat database kosong terlebih dahulu:
+
+```sql
+CREATE DATABASE office_equipment_catalog CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+```
+
+## Migration and Seeder
+
+```bash
+php artisan migrate --seed
+```
+
+Seeder membuat:
+
+- Role `admin` dan `viewer`
+- Permission `equipment.view`, `equipment.create`, `equipment.update`, `equipment.delete`
+- Kategori: Elektronik, Furniture, Peralatan Kantor, Perlengkapan
+- Dua akun demo (lihat di bawah)
+
+Seeder bersifat idempotent: `php artisan db:seed` aman dijalankan berulang tanpa menggandakan data. Data peralatan tidak di-seed; katalog awalnya kosong dan diisi oleh Admin.
+
+| Permission | Admin | Viewer |
+|---|---|---|
+| `equipment.view` | Ya | Ya |
+| `equipment.create` | Ya | Tidak |
+| `equipment.update` | Ya | Tidak |
+| `equipment.delete` | Ya | Tidak |
+
+## Demo Credentials
+
+Hanya untuk pengembangan lokal dan penilaian.
+
+| Role | Email | Password |
+|---|---|---|
+| Admin | `admin@example.com` | `password` |
+| Viewer | `viewer@example.com` | `password` |
+
+## Application Startup
+
+```bash
+php artisan serve
+```
+
+Buka <http://localhost:8000>. Pengguna yang belum login diarahkan ke halaman login, lalu ke katalog setelah berhasil masuk.
+
+Selama pengembangan, jalankan `npm run dev` di terminal kedua agar perubahan tampilan langsung termuat.
+
+## API Documentation
+
+### `GET /api/equipments`
+
+Mengembalikan seluruh peralatan, diurutkan berdasarkan kode.
+
+**Authentication.** Session Laravel (cookie yang sama dengan aplikasi web). Route didaftarkan dengan prefix `/api` di dalam middleware group `web` (lihat `bootstrap/app.php` dan `routes/api.php`), sehingga session browser dikenali. Endpoint ini bukan endpoint publik dan tidak dibuka untuk origin lain (CORS dinonaktifkan).
+
+**Authorization.** Membutuhkan permission `equipment.view` (dimiliki Admin dan Viewer).
+
+**200 OK**
+
+```json
+{
+  "success": true,
+  "message": "Data peralatan berhasil dimuat",
+  "data": [
+    {
+      "id": 1,
+      "code": "EQ-001",
+      "name": "Laptop",
+      "category": "Elektronik",
+      "status": "active"
+    }
+  ]
+}
+```
+
+**401 Unauthorized** — belum login. Selalu JSON, tidak pernah redirect ke halaman login.
+
+```json
+{ "success": false, "message": "Unauthenticated" }
+```
+
+**403 Forbidden** — sudah login tetapi tidak memiliki `equipment.view`.
+
+```json
+{ "success": false, "message": "Forbidden" }
+```
+
+**500 Internal Server Error** — format sama, tanpa detail exception.
+
+```json
+{ "success": false, "message": "Terjadi kesalahan pada server" }
+```
+
+Halaman katalog memuat datanya dari endpoint ini dengan Fetch API (`credentials: 'same-origin'`), bukan dari query langsung di komponen Livewire.
+
+## Testing
+
+```bash
+php artisan test
+```
+
+Test berjalan pada SQLite in-memory (diatur di `phpunit.xml`), sehingga tidak menyentuh database aplikasi dan tidak memerlukan `npm run build`.
+
+Tiga test wajib dari dokumen assessment:
+
+| Test | Lokasi |
+|---|---|
+| 1. Viewer tidak dapat mengubah peralatan (create, update, delete → 403, data tidak berubah) | `tests/Feature/EquipmentAuthorizationTest.php` |
+| 2. Kode peralatan duplikat ditolak | `tests/Feature/EquipmentManagementTest.php` → `test_duplicate_equipment_code_is_rejected` |
+| 3. Update tanpa mengubah kode berhasil | `tests/Feature/EquipmentManagementTest.php` → `test_equipment_can_be_updated_without_changing_its_code` |
+
+Test tambahan mencakup login berhasil/gagal, logout, CRUD oleh Admin, kategori dan status tidak valid, respons API (200/401/403), serta seeder yang idempotent.
+
+Untuk menjalankan test pada MySQL/MariaDB:
+
+```bash
+DB_CONNECTION=mysql DB_DATABASE=office_equipment_catalog_test php artisan test
+```
+
+## Keputusan Teknis
+
+- **API session-aware.** `/api/equipments` berada di middleware group `web`, bukan group `api` yang stateless, agar session login dikenali tanpa token.
+- **Authorization berlapis.** Middleware `permission:*` pada route, `EquipmentPolicy` yang memetakan ke permission Spatie, dan pemeriksaan ulang di setiap action Livewire (`save`, `delete`). Tidak ada pengecekan nama role di kode.
+- **Satu sumber aturan validasi.** `App\Livewire\Forms\EquipmentForm` dipakai oleh halaman tambah dan edit; aturan `unique` mengecualikan ID data yang sedang diedit.
+- **Model Role dan Permission** memakai model bawaan Spatie, tidak dibuat ulang di `app/Models`.
+- **Alpine.js** hanya dimuat dari bundel Livewire, tidak diinstal terpisah.
+- **PHPUnit** dipakai karena merupakan bawaan Laravel dan menjaga syarat minimal tetap PHP 8.3.
+- **Tabel `equipments`.** Nama tabel mengikuti PRD dan diatur eksplisit di model, karena Laravel menganggap "equipment" tidak memiliki bentuk jamak.
