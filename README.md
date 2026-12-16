@@ -189,6 +189,64 @@ Untuk menjalankan test pada MySQL/MariaDB:
 DB_CONNECTION=mysql DB_DATABASE=office_equipment_catalog_test php artisan test
 ```
 
+## Pemeriksaan Sebelum Push ke GitHub
+
+File `.env` berisi kunci aplikasi dan password database, sedangkan `vendor/` dan `.phpunit.result.cache` adalah file hasil generate. Ketiganya tidak boleh masuk ke repository. Lakukan pemeriksaan berikut setiap kali sebelum `git push`.
+
+**1. Pastikan ketiganya terdaftar di `.gitignore`**
+
+```bash
+git check-ignore -v .env vendor .phpunit.result.cache
+```
+
+Hasil yang benar menampilkan tiga baris, satu untuk setiap nama:
+
+```text
+.gitignore:27:.env	.env
+.gitignore:26:/vendor	vendor
+.gitignore:28:.phpunit.result.cache	.phpunit.result.cache
+```
+
+Nomor barisnya boleh berbeda. Jika ada nama yang tidak muncul, tambahkan baris yang kurang ke file `.gitignore` di root project, lalu ulangi perintahnya:
+
+```gitignore
+/vendor
+.env
+.phpunit.result.cache
+```
+
+**2. Pastikan ketiganya belum pernah ter-commit**
+
+```bash
+git ls-files .env vendor .phpunit.result.cache
+```
+
+Hasil yang benar adalah **kosong**. `.gitignore` tidak berlaku untuk file yang sudah telanjur ter-commit, jadi jika perintah ini menampilkan sesuatu, keluarkan file tersebut dari Git tanpa menghapusnya dari komputer:
+
+```bash
+git rm -r --cached .env vendor .phpunit.result.cache --ignore-unmatch
+git commit -m "chore: stop tracking local-only files"
+```
+
+Jika `.env` sudah pernah ter-push, anggap isinya bocor: jalankan `php artisan key:generate` dan ganti password database.
+
+**3. Periksa isi yang akan dikirim**
+
+```bash
+git status --short
+git diff --cached --name-only
+```
+
+Tidak boleh ada baris yang diawali `.env`, `vendor/`, atau `.phpunit.result.cache`. File `.env.example` memang harus ikut ter-commit karena tidak berisi rahasia.
+
+**4. Periksa commit yang belum ter-push**
+
+```bash
+git log origin/main..HEAD --name-only --oneline | grep -E "^(\.env$|vendor/|\.phpunit\.result\.cache$)"
+```
+
+Hasil yang benar adalah **kosong**. Ganti `main` dengan nama branch Anda jika berbeda. Setelah keempat pemeriksaan lolos, jalankan `git push`.
+
 ## Troubleshooting
 
 | Gejala | Penyebab dan solusi |
