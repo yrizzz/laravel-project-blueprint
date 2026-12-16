@@ -6,6 +6,7 @@ use App\Models\Category;
 use App\Models\Equipment;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
 
 class EquipmentApiTest extends TestCase
@@ -60,5 +61,18 @@ class EquipmentApiTest extends TestCase
                 'message' => 'Data peralatan berhasil dimuat',
                 'data' => [],
             ]);
+    }
+
+    public function test_server_error_returns_json_without_exception_details(): void
+    {
+        $viewer = $this->viewer();
+
+        // Force a real database failure inside the controller.
+        Schema::drop('equipments');
+
+        $this->actingAs($viewer)
+            ->get('/api/equipments')
+            ->assertStatus(500)
+            ->assertExactJson(['success' => false, 'message' => 'Terjadi kesalahan pada server']);
     }
 }

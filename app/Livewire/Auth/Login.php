@@ -22,7 +22,11 @@ class Login extends Component
         $credentials = $this->validate([
             'email' => ['required', 'string', 'email'],
             'password' => ['required', 'string'],
-        ], attributes: ['email' => 'email', 'password' => 'password']);
+        ], [
+            'email.required' => 'Email wajib diisi.',
+            'email.email' => 'Format email tidak valid.',
+            'password.required' => 'Password wajib diisi.',
+        ]);
 
         if (! Auth::attempt($credentials)) {
             $this->reset('password');

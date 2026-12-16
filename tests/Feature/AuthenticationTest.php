@@ -52,4 +52,13 @@ class AuthenticationTest extends TestCase
 
         $this->assertGuest();
     }
+
+    public function test_login_requires_email_and_password(): void
+    {
+        Livewire::test(Login::class)
+            ->call('login')
+            ->assertHasErrors(['email' => 'required', 'password' => 'required']);
+
+        $this->assertGuest();
+    }
 }

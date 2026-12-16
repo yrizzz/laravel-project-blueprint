@@ -42,6 +42,8 @@ npm install
 npm run build
 ```
 
+Di Windows (Command Prompt), ganti `cp .env.example .env` dengan `copy .env.example .env`.
+
 ## Environment Configuration
 
 Sesuaikan koneksi database di file `.env`:
@@ -179,13 +181,26 @@ Tiga test wajib dari dokumen assessment:
 | 2. Kode peralatan duplikat ditolak | `tests/Feature/EquipmentManagementTest.php` → `test_duplicate_equipment_code_is_rejected` |
 | 3. Update tanpa mengubah kode berhasil | `tests/Feature/EquipmentManagementTest.php` → `test_equipment_can_be_updated_without_changing_its_code` |
 
-Test tambahan mencakup login berhasil/gagal, logout, CRUD oleh Admin, kategori dan status tidak valid, respons API (200/401/403), serta seeder yang idempotent.
+Test tambahan mencakup login berhasil/gagal, logout, CRUD oleh Admin, kategori dan status tidak valid, respons API (200/401/403/500), serta seeder yang idempotent.
 
 Untuk menjalankan test pada MySQL/MariaDB:
 
 ```bash
 DB_CONNECTION=mysql DB_DATABASE=office_equipment_catalog_test php artisan test
 ```
+
+## Troubleshooting
+
+| Gejala | Penyebab dan solusi |
+|---|---|
+| `could not find driver` | Ekstensi `pdo_mysql` belum aktif. Aktifkan di `php.ini`, lalu ulangi perintahnya. |
+| `SQLSTATE[HY000] [1045] Access denied` atau `[1049] Unknown database` | Periksa `DB_USERNAME`, `DB_PASSWORD`, dan pastikan database `office_equipment_catalog` sudah dibuat. |
+| `Vite manifest not found` | Aset belum dibangun. Jalankan `npm install` lalu `npm run build`. |
+| `No application encryption key has been specified` | Jalankan `php artisan key:generate`. |
+| Halaman `419 Page Expired` saat login | Buka aplikasi lewat alamat yang sama dengan `APP_URL`, lalu muat ulang halaman login. |
+| Akun demo tidak bisa login atau tidak punya akses | Jalankan `php artisan db:seed`, lalu `php artisan permission:cache-reset`. |
+| Perubahan `.env` tidak terbaca | Jalankan `php artisan config:clear`. |
+| Test gagal dengan `could not find driver` | Aktifkan ekstensi `pdo_sqlite`, yang dipakai khusus untuk test. |
 
 ## Keputusan Teknis
 
